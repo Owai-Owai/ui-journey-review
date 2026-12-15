@@ -8,6 +8,8 @@ Use `schemaVersion: 2`, nonempty `id` and `title`, optional `subtitle`, optional
 
 Nodes have a unique CSS-safe `id` (start with a letter; then letters, digits, `_`, or `-`), `kind` (`screen`, `decision`, or `text`), `title`, nonnegative `x`/`y`, optional positive `width`, and optional `state`. A screen node also references a key in `screens` via `screen`.
 
+Screen nodes may also carry `reason` (why this screen or step exists in the flow) and `decision` (the design choice made on it and why), each nonempty text. The canvas card shows each one under the screenshot, clipped to two lines; the enlarged screenshot shows the full text beside the image (below it on narrow windows), keeping line breaks. `layout.py` reserves room for them below the card without moving the screenshot. In a hand-authored `journey.json`, leave 132px below a card with both notes (68px with one) before routing connectors or placing branches.
+
 Edges have `from`, `to`, and at least two `[x, y]` route points. Optional `label` requires `labelAt: [x, y]`. `tone` is `neutral` by default or `error` for an explicit failure/refusal. Coordinates are authored in canvas units; connectors do not automatically route around nodes.
 
 The runnable flow outline (`assets/examples/flow-outline/journey.json` in the full skill install) intentionally has `screens: {}`. It demonstrates graph structure only and does not claim product verification. (If installed via the lightweight npm package without bundled examples, run `npx ui-journey-review init` to scaffold a starter outline.)

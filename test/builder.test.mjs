@@ -66,6 +66,27 @@ describe('Node builder & validator parity', () => {
     await assert.rejects(() => validateJourney(badBranch, { baseDir }), /branch must start on a main screen/);
   });
 
+  test('accepts reason/decision notes on screens and rejects them elsewhere', async () => {
+    const baseDir = path.dirname(WALKTHROUGH);
+    const valid = JSON.parse(await readFile(WALKTHROUGH, 'utf-8'));
+
+    const withNotes = structuredClone(valid);
+    Object.assign(withNotes.graph.nodes[0], { reason: 'Entry point.', decision: 'Fit first.\nZoom second.' });
+    await validateJourney(withNotes, { baseDir });
+
+    const blank = structuredClone(valid);
+    blank.graph.nodes[0].reason = '   ';
+    await assert.rejects(() => validateJourney(blank, { baseDir }), /reason must be nonempty text/);
+
+    const wrongType = structuredClone(valid);
+    wrongType.graph.nodes[0].decision = 42;
+    await assert.rejects(() => validateJourney(wrongType, { baseDir }), /decision must be nonempty text/);
+
+    const onDecision = structuredClone(valid);
+    onDecision.graph.nodes.push({ id: 'dec', kind: 'decision', title: 'Check?', x: 100, y: 100, reason: 'Why' });
+    await assert.rejects(() => validateJourney(onDecision, { baseDir }), /notes belong on screen nodes/);
+  });
+
   test('rejects exporting inside the framework source directory', async () => {
     await assert.rejects(
       () => buildJourney({ input: OUTLINE, output: path.join(ROOT, 'src/unsafe-out') }),

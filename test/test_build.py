@@ -77,6 +77,19 @@ class JourneyBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'platform'):
             validate(self.data, EXAMPLE.parent)
 
+    def test_reason_and_decision_notes(self):
+        node = self.data['graph']['nodes'][0]
+        validate({**self.data}, EXAMPLE.parent)
+        node.update(reason='Entry point.', decision='Fit first.\nZoom second.')
+        validate(self.data, EXAMPLE.parent)
+        node['reason'] = '  '
+        with self.assertRaisesRegex(ValueError, 'reason must be nonempty text'):
+            validate(self.data, EXAMPLE.parent)
+        node['reason'] = 'Entry point.'
+        self.data['graph']['nodes'].append({'id': 'dec', 'kind': 'decision', 'title': 'Check?', 'x': 100, 'y': 100, 'decision': 'No'})
+        with self.assertRaisesRegex(ValueError, 'notes belong on screen nodes'):
+            validate(self.data, EXAMPLE.parent)
+
     def test_missing_dark_capture_is_rejected(self):
         del self.data['screens']['zoom']['variants']['dark']
         with self.assertRaisesRegex(ValueError, 'light and dark'):

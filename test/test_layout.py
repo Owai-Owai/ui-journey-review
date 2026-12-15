@@ -22,6 +22,25 @@ EXAMPLE_JSON = EXAMPLE_DIR / 'journey.json'
 
 
 class SkillLayoutAndCliTests(unittest.TestCase):
+    def test_notes_reserve_room_without_shifting_screens(self):
+        def screen():
+            return {'title': 'S', 'variants': {'light': {'src': 'assets/outline-light.png'}, 'dark': {'src': 'assets/outline-dark.png'}}}
+
+        def spec(notes):
+            return {
+                'id': 'notes', 'title': 'Notes',
+                'defaultProvenance': {'sourceRevision': 'rev1', 'device': 'Desktop', 'runtime': 'Chrome', 'locale': 'en', 'captureDate': '2026-12-15T00:00:00Z', 'fixture': True},
+                'screens': {'a': screen(), 'b': screen()},
+                'nodes': [{'id': 'a', 'kind': 'screen', 'screen': 'a', 'title': 'A', **notes}, {'id': 'b', 'kind': 'screen', 'screen': 'b', 'title': 'B'}],
+                'branches': [{'id': 'br', 'from': 'a', 'title': 'Branch', 'action': 'Open', 'nodes': [{'id': 'c', 'kind': 'screen', 'screen': 'b', 'title': 'C'}]}],
+            }
+
+        plain = layout_journey(spec({}), base_dir=EXAMPLE_DIR)
+        noted = layout_journey(spec({'reason': 'Why it exists', 'decision': 'What was decided'}), base_dir=EXAMPLE_DIR)
+        validate(noted, EXAMPLE_DIR)
+        self.assertEqual([n['y'] for n in noted['graph']['nodes']], [n['y'] for n in plain['graph']['nodes']])
+        self.assertEqual(noted['branches'][0]['bounds']['y'] - plain['branches'][0]['bounds']['y'], 132)
+
     def test_read_image_dimensions_png_jpeg_webp(self):
         # Real PNG from bundled example
         info = inspect_image(EXAMPLE_DIR / 'assets/outline-light.png')

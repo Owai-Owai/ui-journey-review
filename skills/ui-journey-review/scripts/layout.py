@@ -14,6 +14,11 @@ DEFAULT_TEXT_W = 220
 HEADER_H = 54
 DECISION_H = 76
 TEXT_H = 88
+# Reason/decision notes under a screen card: matches .screen-notes in journey.css
+# (14px top margin, each note a 16px label + two clamped 18px lines, 10px apart).
+NOTES_TOP = 14
+NOTE_H = 54
+NOTE_GAP = 10
 SPINE_GAP = 104
 BRANCH_COL_GAP = 56
 BRANCH_LABELED_COL_GAP = 104
@@ -126,13 +131,21 @@ def _default_width(node: dict, screens: dict, default_platform: str) -> int | fl
     return DEFAULT_MOBILE_W if platform == 'mobile' else DEFAULT_DESKTOP_W
 
 
+def _estimate_notes_height(node: dict) -> int:
+    if node.get('kind') != 'screen':
+        return 0
+    count = sum(1 for key in ('reason', 'decision') if isinstance(node.get(key), str) and node[key].strip())
+    return NOTES_TOP + count * NOTE_H + (count - 1) * NOTE_GAP if count else 0
+
+
 def _estimate_node_height(node: dict, screens: dict, width: int | float) -> int:
+    """Full card height, including any reason/decision notes hanging below the screenshot."""
     kind = node.get('kind')
     if kind == 'decision':
         return DECISION_H
     if kind == 'text':
         return TEXT_H
-    return _estimate_screen_height(screens.get(node.get('screen')), width)
+    return _estimate_screen_height(screens.get(node.get('screen')), width) + _estimate_notes_height(node)
 
 
 def _hydrate_screens(raw_screens: dict | None, base_dir: Path | None, default_provenance: dict | None) -> dict:
@@ -247,7 +260,8 @@ def layout_journey(
         height = _estimate_node_height(node, screens, width)
         measured_spine.append((node, width, height))
 
-    max_spine_h = max(h for _, _, h in measured_spine)
+    # Notes hang below the card, so centre on the card body to keep screenshots aligned.
+    max_spine_h = max(h - _estimate_notes_height(n) for n, _, h in measured_spine)
     spine_center_y = CANVAS_PAD_Y + round(max_spine_h / 2)
 
     cursor_x = CANVAS_PAD_X
@@ -256,7 +270,7 @@ def layout_journey(
 
     for node, width, height in measured_spine:
         x = node['x'] if node.get('x') is not None else cursor_x
-        y = node['y'] if node.get('y') is not None else max(CANVAS_PAD_Y, spine_center_y - round(height / 2))
+        y = node['y'] if node.get('y') is not None else max(CANVAS_PAD_Y, spine_center_y - round((height - _estimate_notes_height(node)) / 2))
         placed = {**node, 'x': x, 'y': y, 'width': width}
         placed_spine.append(placed)
         spine_by_id[placed['id']] = (placed, height)

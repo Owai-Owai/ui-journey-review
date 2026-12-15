@@ -8,6 +8,11 @@ const DEFAULT_TEXT_W = 220;
 const HEADER_H = 54;
 const DECISION_H = 76;
 const TEXT_H = 88;
+// Reason/decision notes under a screen card: matches .screen-notes in viewer.css
+// (14px top margin, each note a 16px label + two clamped 18px lines, 10px apart).
+const NOTES_TOP = 14;
+const NOTE_H = 54;
+const NOTE_GAP = 10;
 const SPINE_GAP = 104;
 const BRANCH_COL_GAP = 56;
 const BRANCH_LABELED_COL_GAP = 104;
@@ -44,10 +49,17 @@ function defaultWidthForNode(node, screens, defaultPlatform) {
   return platform === 'mobile' ? DEFAULT_MOBILE_W : DEFAULT_DESKTOP_W;
 }
 
+function estimateNotesHeight(node) {
+  if (node.kind !== 'screen') return 0;
+  const count = ['reason', 'decision'].filter(key => typeof node[key] === 'string' && node[key].trim()).length;
+  return count ? NOTES_TOP + count * NOTE_H + (count - 1) * NOTE_GAP : 0;
+}
+
+/** Full card height, including any reason/decision notes hanging below the screenshot. */
 function estimateNodeHeight(node, screens, width) {
   if (node.kind === 'decision') return DECISION_H;
   if (node.kind === 'text') return TEXT_H;
-  return estimateScreenHeight(screens[node.screen], width);
+  return estimateScreenHeight(screens[node.screen], width) + estimateNotesHeight(node);
 }
 
 async function hydrateScreens(rawScreens, { baseDir, defaultProvenance }) {
@@ -160,10 +172,11 @@ export async function layoutJourney(spec, options = {}) {
   const measuredSpine = spineSpec.map(node => {
     const width = defaultWidthForNode(node, screens, defaultPlatform);
     const height = estimateNodeHeight(node, screens, width);
-    return { node, width, height };
+    // Notes hang below the card, so centre on the card body to keep screenshots aligned.
+    return { node, width, height, bodyHeight: height - estimateNotesHeight(node) };
   });
 
-  const maxSpineH = Math.max(...measuredSpine.map(m => m.height));
+  const maxSpineH = Math.max(...measuredSpine.map(m => m.bodyHeight));
   const spineCenterY = CANVAS_PAD_Y + Math.round(maxSpineH / 2);
 
   let cursorX = CANVAS_PAD_X;
@@ -172,7 +185,7 @@ export async function layoutJourney(spec, options = {}) {
 
   for (const item of measuredSpine) {
     const x = item.node.x ?? cursorX;
-    const y = item.node.y ?? Math.max(CANVAS_PAD_Y, spineCenterY - Math.round(item.height / 2));
+    const y = item.node.y ?? Math.max(CANVAS_PAD_Y, spineCenterY - Math.round(item.bodyHeight / 2));
     const placed = {
       ...item.node,
       x,

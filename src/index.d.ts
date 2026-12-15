@@ -40,6 +40,10 @@ export interface JourneyNode {
   kind: JourneyNodeKind;
   title: string;
   state?: string;
+  /** Screen nodes only: why this screen or step exists. Cards show two lines; the enlarged view shows it in full. */
+  reason?: string;
+  /** Screen nodes only: the design decision made here and why. Cards show two lines; the enlarged view shows it in full. */
+  decision?: string;
   screen?: string;
   x: number;
   y: number;
@@ -152,6 +156,10 @@ export interface LayoutNodeInput {
   kind: JourneyNodeKind;
   title: string;
   state?: string;
+  /** Screen nodes only: why this screen or step exists. Cards show two lines; the enlarged view shows it in full. */
+  reason?: string;
+  /** Screen nodes only: the design decision made here and why. Cards show two lines; the enlarged view shows it in full. */
+  decision?: string;
   screen?: string;
   width?: number;
   x?: number;
