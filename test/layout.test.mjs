@@ -180,4 +180,29 @@ describe('layoutJourney & defineJourney auto-layout engine', () => {
     assert.equal(chain.points[1][0], branch.nodes[1].x);
     assert.equal(chain.points[0][1], chain.points[1][1]);
   });
+
+  test('reserves room under screens with notes and keeps screenshots aligned', async () => {
+    const screen = (light, dark) => ({ title: 'S', variants: { light: { src: `assets/${light}` }, dark: { src: `assets/${dark}` } } });
+    const spec = notes => ({
+      id: 'notes',
+      title: 'Notes',
+      defaultProvenance: { sourceRevision: 'rev1', device: 'Desktop', runtime: 'Chrome', locale: 'en', captureDate: '2026-12-15T00:00:00Z', fixture: true },
+      screens: { a: screen('outline-light.png', 'outline-dark.png'), b: screen('outline-light.png', 'outline-dark.png') },
+      nodes: [
+        { id: 'a', kind: 'screen', screen: 'a', title: 'A', ...notes },
+        { id: 'b', kind: 'screen', screen: 'b', title: 'B' },
+      ],
+      branches: [{ id: 'br', from: 'a', title: 'Branch', action: 'Open', nodes: [{ id: 'c', kind: 'screen', screen: 'b', title: 'C' }] }],
+    });
+    const baseDir = path.dirname(WALKTHROUGH_ASSETS);
+    const plain = await layoutJourney(spec({}), { baseDir });
+    const noted = await layoutJourney(spec({ reason: 'Why it exists', decision: 'What was decided' }), { baseDir });
+    await validateJourney(noted, { baseDir, checkFiles: true });
+
+    // Same spine positions: notes hang below the card and do not shift screenshots.
+    assert.deepEqual(noted.graph.nodes.map(n => n.y), plain.graph.nodes.map(n => n.y));
+    // Branches move down by the reserved notes height (14 + 2 * 54 + 10).
+    assert.equal(noted.branches[0].bounds.y - plain.branches[0].bounds.y, 132);
+    assert.equal(noted.graph.nodes[0].reason, 'Why it exists');
+  });
 });

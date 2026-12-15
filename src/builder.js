@@ -199,6 +199,11 @@ export async function validateJourney(data, options = {}) {
     const width = n.width ?? 160;
     requireCond(isFiniteNumber(width) && width > 0, `${n.id}: invalid width`);
     requireCond(n.kind !== 'screen' || Object.hasOwn(screens, n.screen), `${n.id}: unknown screenshot`);
+    for (const key of ['reason', 'decision']) {
+      if (n[key] === undefined) continue;
+      requireCond(isNonEmptyString(n[key]), `${n.id}: ${key} must be nonempty text`);
+      requireCond(n.kind === 'screen', `${n.id}: ${key} notes belong on screen nodes`);
+    }
   }
 
   const edgeGroups = [[graph.edges, mainIds]];

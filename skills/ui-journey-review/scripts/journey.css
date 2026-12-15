@@ -213,7 +213,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
 .detail-step-icon { display:grid; place-items:center; width:16px; height:16px; opacity:.67; transition:transform var(--t-base) var(--spring), opacity var(--t-fast) ease; }
 .detail-step:disabled { opacity:.35; cursor:default; }
 .detail-caption { display:none; }
+/* Full reason / decision text for the open screen, in the right-hand gutter that mirrors the outline. */
+.detail-notes { position:absolute; right:16px; top:50%; z-index:2; width:232px; max-height:calc(100% - 192px); overflow:auto; overscroll-behavior:contain; transform:translateY(-50%); }
+.detail-notes:empty { display:none; }
+.detail-notes-list { display:grid; gap:18px; margin:0; }
+.detail-notes-list dt { margin:0 0 4px; font-weight:500; font-size:var(--text-xs); line-height:16px; color:var(--ink-3); }
+.detail-notes-list dd { margin:0; font-size:var(--text-md); line-height:1.55; color:var(--ink-2); white-space:pre-line; overflow-wrap:anywhere; }
 @media(max-width:1023px) {
+ .detail-notes { top:auto; right:16px; left:16px; bottom:120px; width:auto; max-height:calc(30dvh - 16px); transform:none; }
+ .image-dialog.has-notes .detail-stage { padding-bottom:calc(112px + 30dvh); }
+ .image-dialog.has-notes img { max-height:calc(70dvh - 156px); }
  .detail-outline,.detail-veil::after { display:none; }
  .detail-caption { display:block; position:absolute; top:4px; left:16px; right:16px; margin:0; text-align:center; pointer-events:none; }
  .detail-caption strong { display:block; font-weight:500; font-size:var(--text-md); line-height:1.45; color:var(--ink); }
@@ -250,6 +259,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
 .branch-trigger[aria-expanded="true"] .icon { transform:rotate(0deg); }
 .dialog-actions .branch-trigger { margin-top:0; }
 .branch-node .screen-state { min-height:40px; }
+/* Reason / decision notes under a screen card: two clamped lines each.
+   Heights are fixed so layout (NOTES_TOP / NOTE_H / NOTE_GAP) can reserve room for them. */
+.screen-notes { display:grid; gap:10px; margin:14px 0 0; }
+.screen-notes dt { margin:0 0 2px; font-weight:500; font-size:var(--text-xs); line-height:16px; color:var(--ink-3); }
+.screen-notes dd { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; max-height:36px; margin:0; font-size:var(--text-sm); line-height:18px; color:var(--ink-2); overflow-wrap:anywhere; }
 
 .branch-region { position:absolute; pointer-events:none; --smooth-corner-radius:var(--radius-lg); background:var(--branch-bg); transition:background-color var(--t-base) var(--ease); }
 .branch-region-bar { position:absolute; left:16px; right:12px; top:12px; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; pointer-events:none; }

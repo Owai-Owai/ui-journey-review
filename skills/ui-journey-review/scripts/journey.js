@@ -28,6 +28,15 @@ function mountJourney(root, data, options = {}) {
     for (const child of children.flat()) if (child != null) element.append(child instanceof Node ? child : document.createTextNode(String(child)));
     return element;
   };
+  // Optional per-screen notes: why the screen exists and what was decided there.
+  // Cards clamp each note to two lines; the enlarged detail shows the full text.
+  const NOTE_FIELDS = [['reason', 'Reason'], ['decision', 'Decision']];
+  const screenNotes = (node, className) => {
+    const items = node.kind === 'screen' ? NOTE_FIELDS.filter(([key]) => typeof node[key] === 'string' && node[key].trim()) : [];
+    if (!items.length) return null;
+    return make('dl', {class:className}, items.map(([key, label]) =>
+      make('div', {class:'screen-note', 'data-note':key}, make('dt', {}, label), make('dd', {}, node[key].trim()))));
+  };
   const svg = (tag, props = {}, ...children) => {
     const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const [key, value] of Object.entries(props)) element.setAttribute(key, String(value));
@@ -457,8 +466,10 @@ function mountJourney(root, data, options = {}) {
   };
   const previous = step('Prev', 'arrowLeft', -1), next = step('Next', 'arrowRight', 1);
   const detailStage = make('div', {class:'detail-stage'}, imageFrame);
+  // Full reason/decision text for the open screen; empty (and hidden) when it has none.
+  const detailNotes = make('aside', {class:'detail-notes', id:'detail-notes', 'aria-label':'Screen notes'});
   const bar = make('div', {class:'detail-bar'}, previous, dialogActions, next);
-  const dialog = make('dialog', {class:'image-dialog', 'aria-labelledby':'screen-dialog-title', 'aria-describedby':'detail-status'}, detailVeil, dialogTitle, dialogStatus, outline, detailStage, caption, bar);
+  const dialog = make('dialog', {class:'image-dialog', 'aria-labelledby':'screen-dialog-title', 'aria-describedby':'detail-status'}, detailVeil, dialogTitle, dialogStatus, outline, detailStage, detailNotes, caption, bar);
   overlayHost.append(dialog);
   dialog.addEventListener('click', event => {
     // The second click of a double-click that opened the detail is not a dismissal.
@@ -1746,6 +1757,10 @@ function mountJourney(root, data, options = {}) {
       if (id === node.id) entry.firstChild.setAttribute('aria-current', 'step'); else entry.firstChild.removeAttribute('aria-current');
     }
     caption.replaceChildren(...[make('strong', {}, node.title), dialogStatus.textContent ? make('span', {}, dialogStatus.textContent) : null].filter(Boolean));
+    const notes = screenNotes(node, 'detail-notes-list');
+    detailNotes.replaceChildren(...(notes ? [notes] : []));
+    detailNotes.scrollTop = 0;
+    dialog.classList.toggle('has-notes', Boolean(notes));
     const index = sequence.findIndex(entry => entry.node.id === node.id);
     prefetchDetailNeighbors(index);
     // A step button that disables itself while focused hands focus to its partner.
@@ -1876,7 +1891,7 @@ function mountJourney(root, data, options = {}) {
             frame.append(make('button', {class:'screen-hotspot', type:'button', 'aria-label':branch.action, 'aria-expanded':expanded.has(branch.id), style:`left:${x}%;top:${y}%;width:${width}%;height:${height}%;`, onClick:() => toggleBranch(branch)}));
           }
         }
-        wrapper.append(make('h2', {class:'screen-title'}, node.title), make('p', {class:'screen-state'}, node.state || '', screen.historical ? ` · ${screen.versionLabel}` : ''), frame, ...branches.map(branchButton));
+        wrapper.append(make('h2', {class:'screen-title'}, node.title), make('p', {class:'screen-state'}, node.state || '', screen.historical ? ` · ${screen.versionLabel}` : ''), frame, screenNotes(node, 'screen-notes'), ...branches.map(branchButton));
       } else if (node.kind === 'decision') {
         wrapper.classList.add('decision');
         wrapper.append(svg('svg', {class:'decision-outline', viewBox:'0 0 160 76', preserveAspectRatio:'none', 'aria-hidden':'true'}, svg('polygon', {points:'14,1 146,1 159,38 146,75 14,75 1,38'})), make('span', {}, node.title));
@@ -2552,7 +2567,8 @@ function mountJourney(root, data, options = {}) {
     }
     // While detail is open, scrolling over the left outline (or empty backdrop when not zoomed) spins the focus wheel.
     if (dialog.open) {
-      const overWheel = outline.contains(target) || (detailZoom <= 1 && !imageFrame.contains(target));
+      // The notes panel scrolls its own text.
+      const overWheel = outline.contains(target) || (detailZoom <= 1 && !imageFrame.contains(target) && !detailNotes.contains(target));
       if (!overWheel) return;
       event.preventDefault();
       const [, dy] = normalizeWheelDelta(event);

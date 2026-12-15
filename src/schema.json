@@ -164,6 +164,16 @@
         },
         "title": { "type": "string", "minLength": 1 },
         "state": { "type": "string" },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Screen nodes only: why this screen or step exists in the flow. Cards show the first two lines; the enlarged screenshot shows the full text."
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Screen nodes only: the design decision made on this screen and why. Cards show the first two lines; the enlarged screenshot shows the full text."
+        },
         "screen": { "type": "string" },
         "x": { "type": "number", "minimum": 0 },
         "y": { "type": "number", "minimum": 0 },

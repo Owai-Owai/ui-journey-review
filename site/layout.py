@@ -308,9 +308,66 @@ branches.append({
     ],
 })
 
+# Reason / decision notes under the main-path screens. Illustrative drafts inferred from each
+# capture's state and the flow's routes, not product documentation: replace with the team's own.
+SCREEN_NOTES = {
+    'welcome': ('Every new user starts here; it is the only way into sign-in.',
+                'Google and Email sit side by side as equal choices, so neither path is hidden behind the other.'),
+    'email-signin': ('Email is the path for people who do not want to sign in with Google.',
+                     'Email and password open in a sheet over the landing page, so backing out returns to the same choice.'),
+    'email-verify': ('A new email account has to confirm its address before admission is checked.',
+                     'The screen polls for the confirmed link, so nobody has to come back and tap Continue.'),
+    'waitlist-card': ('When registration needs an invite, people without one wait here instead of hitting a dead end.',
+                      'The card shows the queue position and keeps a fixed light theme, so it looks the same in both modes.'),
+    'invite-code': ('An invite code lets someone skip the waitlist.',
+                    'One 6-character field, reachable from the waitlist card or directly when the user is not waitlisted.'),
+    'onboarding-interests': ('Step 1 of 2 for new users: what they want to use Offloop for.',
+                             'Continue only becomes active after a selection, so the next step always has something to work with.'),
+    'onboarding-workspace': ('Step 2 of 2 sets up the workspace the chat will use.',
+                             'Tools and name are asked together; connecting a tool is optional and opens in its own sheet.'),
+    'onboarding-chat': ('The end of onboarding: the user lands in a direct chat with Loopie.',
+                        'Loopie opens with a welcome message, so the first screen after setup is never empty.'),
+    'conversations': ('Returning users who finished onboarding skip straight to their conversations.',
+                      'Loopie is pinned first, above channels (decision D10).'),
+    'channel-chat': ('A channel opens from the list, or automatically on arrival.',
+                     'Avatars match the members shown in the list, so people stay recognisable across screens.'),
+    'billing-activation': ('When billing is not active, chat waits until an admin finishes setup.',
+                           "Setup happens on the web behind a card check; the app waits for \"I've completed setup\" instead of taking payment in-app."),
+}
+for n in nodes:
+    if n['id'] in SCREEN_NOTES:
+        n['reason'], n['decision'] = SCREEN_NOTES[n['id']]
+
+# Notes hang below each card (viewer.css .screen-notes: 14 + 2 x 54 + 10 = 132px), so everything
+# routed below the top row moves down once, and everything below the bottom row moves down again.
+NOTES_H = 132
+TOP_ROW_BOTTOM = 592     # frame bottom of the y=90 screens
+BOTTOM_ROW_BOTTOM = 1268  # frame bottom of the y=780 screens
+
+
+def shift_y(y):
+    return y + NOTES_H * ((y >= TOP_ROW_BOTTOM) + (y >= BOTTOM_ROW_BOTTOM))
+
+
+def shift_edges(items):
+    for e in items:
+        e['points'] = [[x, shift_y(y)] for x, y in e['points']]
+        if e.get('labelAt'):
+            e['labelAt'] = [e['labelAt'][0], shift_y(e['labelAt'][1])]
+
+
+for n in nodes:
+    n['y'] = shift_y(n['y'])
+shift_edges(edges)
+for b in branches:
+    b['bounds']['y'] = shift_y(b['bounds']['y'])
+    for n in b['nodes']:
+        n['y'] = shift_y(n['y'])
+    shift_edges(b['edges'])
+
 # Keep base canvas tightly fitted to the main flow; expanded branches grow the viewport dynamically.
 max_x = max(n['x'] + n['width'] for n in nodes)
-max_y = max(n['y'] + 520 for n in nodes)
+max_y = max(n['y'] + 520 + (NOTES_H if 'reason' in n else 0) for n in nodes)
 
 data = {
     'schemaVersion': 2,

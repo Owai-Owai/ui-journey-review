@@ -74,6 +74,11 @@ def validate(data, base):
         require(all(number(n[k]) and n[k] >= 0 for k in ('x', 'y')), f"{n['id']}: invalid position")
         require(number(n.get('width', 160)) and n.get('width', 160) > 0, f"{n['id']}: invalid width")
         require(n['kind'] != 'screen' or n.get('screen') in data['screens'], f"{n['id']}: unknown screenshot")
+        for key in ('reason', 'decision'):
+            if key not in n:
+                continue
+            require(isinstance(n[key], str) and n[key].strip(), f"{n['id']}: {key} must be nonempty text")
+            require(n['kind'] == 'screen', f"{n['id']}: {key} notes belong on screen nodes")
     groups = [(graph['edges'], main_ids)]
     for b in branches:
         require(b['from'] in screen_ids and b['nodes'], f"{b['id']}: branch must start on a main screen")
